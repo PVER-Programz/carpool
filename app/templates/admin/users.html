@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Admin — Users{% endblock %}
+{% block content %}
+<div class="page-container">
+  <div class="page-header-row">
+    <h1>Users</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-sm">← Dashboard</a>
+  </div>
+  <div class="table-card">
+    <table class="admin-table full-table">
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Joined</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users.items %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td>{{ u.name }}</td>
+          <td>{{ u.email }}</td>
+          <td>{% if u.is_admin %}👑 Admin{% elif u.is_rider %}🏍 Rider{% else %}🧑 Passenger{% endif %}</td>
+          <td>{{ u.phone or '–' }}</td>
+          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <form action="{{ url_for('admin.toggle_admin', user_id=u.id) }}" method="post" style="display:inline">
+              <button class="btn btn-ghost btn-xs">
+                {{ 'Remove Admin' if u.is_admin else 'Make Admin' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <!-- Pagination -->
+    <div class="pagination">
+      {% if users.has_prev %}
+      <a href="{{ url_for('admin.users', page=users.prev_num) }}" class="btn btn-ghost btn-sm">← Prev</a>
+      {% endif %}
+      <span>Page {{ users.page }} of {{ users.pages }}</span>
+      {% if users.has_next %}
+      <a href="{{ url_for('admin.users', page=users.next_num) }}" class="btn btn-ghost btn-sm">Next →</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

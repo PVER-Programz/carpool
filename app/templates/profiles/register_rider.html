@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Register as Rider{% endblock %}
+{% block content %}
+<div class="page-container narrow">
+  <div class="form-page-header">
+    <div class="page-icon">🏍</div>
+    <h1>Become a Rider</h1>
+    <p>Earn money on your daily commute by sharing your route</p>
+  </div>
+  <div class="form-card">
+    <form action="{{ url_for('profiles.register_rider') }}" method="post">
+      <div class="form-section-title">Vehicle Details</div>
+
+      <div class="form-group">
+        <label class="form-label">Vehicle Type <span class="required">*</span></label>
+        <div class="vehicle-selector">
+          <label class="vehicle-option">
+            <input type="radio" name="vehicle_type" value="car" required />
+            <span class="vehicle-card">🚗<br />Car</span>
+          </label>
+          <label class="vehicle-option">
+            <input type="radio" name="vehicle_type" value="bike" />
+            <span class="vehicle-card">🏍<br />Bike</span>
+          </label>
+          <label class="vehicle-option">
+            <input type="radio" name="vehicle_type" value="scooter" />
+            <span class="vehicle-card">🛵<br />Scooter</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Vehicle Model <span class="required">*</span></label>
+          <input type="text" name="vehicle_model" class="form-input" placeholder="e.g. Honda Activa" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Registration Number <span class="required">*</span></label>
+          <input type="text" name="vehicle_number" class="form-input" placeholder="e.g. KA05MN4321" required style="text-transform:uppercase" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Seat Capacity (excluding driver) <span class="required">*</span></label>
+        <input type="number" name="seat_capacity" class="form-input" min="1" max="6" value="1" required />
+      </div>
+
+      <div class="form-section-title">Safety &amp; Preferences</div>
+
+      <div class="toggle-row">
+        <label class="toggle-label">
+          <input type="checkbox" name="helmet_available" class="toggle-checkbox" />
+          <span class="toggle-switch"></span>
+          <span>⛑ Spare helmet available for passenger</span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle-label">
+          <input type="checkbox" name="women_only" class="toggle-checkbox" />
+          <span class="toggle-switch"></span>
+          <span>♀ Women-only rides (accept female passengers only)</span>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <a href="{{ url_for('profiles.profile') }}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-accent btn-lg">🚀 Register as Rider</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+// Visual vehicle selector
+document.querySelectorAll('.vehicle-option input').forEach(input => {
+  input.addEventListener('change', () => {
+    document.querySelectorAll('.vehicle-card').forEach(c => c.classList.remove('selected'));
+    input.nextElementSibling.classList.add('selected');
+  });
+});
+</script>
+{% endblock %}

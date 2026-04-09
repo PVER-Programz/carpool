@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-container">
+  <h1>👑 Admin Dashboard</h1>
+
+  <div class="stats-dashboard">
+    <div class="stat-card Purple">
+      <div class="stat-num">{{ stats.total_users }}</div>
+      <div class="stat-name">Total Users</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-num">{{ stats.total_riders }}</div>
+      <div class="stat-name">Riders</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-num">{{ stats.total_routes }}</div>
+      <div class="stat-name">Routes</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-num">{{ stats.active_routes }}</div>
+      <div class="stat-name">Active Routes</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="stat-num">{{ stats.total_bookings }}</div>
+      <div class="stat-name">Bookings</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-num">{{ stats.total_reviews }}</div>
+      <div class="stat-name">Reviews</div>
+    </div>
+  </div>
+
+  <div class="admin-grid">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h2>Recent Users</h2>
+        <a href="{{ url_for('admin.users') }}" class="link-sm">View all →</a>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+        <tbody>
+          {% for u in recent_users %}
+          <tr>
+            <td>{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>
+              {% if u.is_admin %}👑{% elif u.is_rider %}🏍{% else %}🧑{% endif %}
+            </td>
+            <td>{{ u.created_at.strftime('%d %b') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h2>Recent Routes</h2>
+        <a href="{{ url_for('admin.routes') }}" class="link-sm">View all →</a>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Route</th><th>Status</th><th>Seats</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for r in recent_routes %}
+          <tr>
+            <td>{{ r.start_address[:20] }}…</td>
+            <td><span class="status-badge status-{{ r.status }}">{{ r.status }}</span></td>
+            <td>{{ r.seats_available }}/{{ r.seats_total }}</td>
+            <td>{{ r.departure_datetime.strftime('%d %b') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

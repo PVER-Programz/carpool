@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="mode-selection-page">
+
+  <!-- Hero -->
+  <section class="home-hero">
+    <div class="hero-bg-pattern"></div>
+    <div class="hero-content">
+      <h1 class="hero-title">Where are you<br /><span class="gradient-text">heading today?</span></h1>
+      <p class="hero-subtitle">Board rides already happening along your route. No detours for the driver — just smarter commutes.</p>
+    </div>
+  </section>
+
+  <!-- Mode Toggle -->
+  <section class="mode-section">
+    <div class="mode-toggle-bar">
+      <button class="mode-btn active" id="passengerBtn" onclick="setMode('passenger')">
+        <span class="mode-icon">🧳</span>
+        <span>I need a ride</span>
+      </button>
+      <button class="mode-btn" id="riderBtn" onclick="setMode('rider')">
+        <span class="mode-icon">🏍</span>
+        <span>I'm driving</span>
+      </button>
+    </div>
+
+    <!-- Passenger Panel -->
+    <div class="mode-panel active" id="passengerPanel">
+      <div class="quick-search-card">
+        <h2 class="card-heading">Find Your Ride</h2>
+        <a href="{{ url_for('rides.passenger_search') }}" class="btn btn-primary btn-lg btn-full">
+          🔍 Search Routes
+        </a>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📍</div>
+          <h3>Route-based</h3>
+          <p>Only pick up &amp; drop points along the driver's actual path</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💰</div>
+          <h3>Transparent fares</h3>
+          <p>Pay per km of your actual ride segment only</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🚶</div>
+          <h3>Walking distance</h3>
+          <p>See how far you'll walk to/from the route before booking</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⭐</div>
+          <h3>Verified riders</h3>
+          <p>Rated, reviewed, and verified riders in your community</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rider Panel -->
+    <div class="mode-panel" id="riderPanel">
+      <div class="quick-search-card">
+        <h2 class="card-heading">Publish Your Route</h2>
+        {% if current_user.is_rider %}
+        <a href="{{ url_for('rides.rider_publish') }}" class="btn btn-primary btn-lg btn-full">
+          🗺 Publish a Route
+        </a>
+        <a href="{{ url_for('rides.my_routes') }}" class="btn btn-ghost btn-lg btn-full" style="margin-top:.75rem">
+          📋 My Routes
+        </a>
+        {% else %}
+        <div class="rider-cta">
+          <div class="rider-perks">
+            <div class="perk-item">💵 Earn on your daily commute</div>
+            <div class="perk-item">🟢 No detours required</div>
+            <div class="perk-item">🔒 Secure payments</div>
+          </div>
+          <a href="{{ url_for('profiles.register_rider') }}" class="btn btn-accent btn-lg btn-full">
+            🚀 Register as Rider &amp; Earn
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+function setMode(mode) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(mode + 'Btn').classList.add('active');
+  document.getElementById(mode + 'Panel').classList.add('active');
+  localStorage.setItem('carpoolMode', mode);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('carpoolMode') || 'passenger';
+  setMode(saved);
+});
+</script>
+{% endblock %}

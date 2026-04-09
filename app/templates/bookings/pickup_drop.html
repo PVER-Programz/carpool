@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Select Pickup & Drop{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="form-page-header">
+    <h1>📍 Place Your Pins</h1>
+    <p>Click on the route to set your pickup and drop points</p>
+  </div>
+
+  <div class="pickup-drop-layout">
+    <!-- Map -->
+    <div class="pickup-map-card">
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-dot green"></span> Pickup (tap route)</span>
+        <span class="legend-item"><span class="legend-dot red"></span> Drop (tap route)</span>
+        <span class="legend-item"><span class="legend-dot blue"></span> Your location</span>
+      </div>
+      <div id="pickupMap" style="height:420px; border-radius:12px;"></div>
+      <div class="map-mode-indicator" id="mapModeIndicator">
+        <span class="mode-dot green"></span> Tap the <strong>route</strong> to place <strong>Pickup</strong>
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="pickup-side-panel">
+      <div class="pin-status-card" id="pickupStatus">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div class="pin-label green-label">📍 Pickup Point</div>
+          <button class="btn btn-ghost btn-xs" onclick="resetPickupPin()">Reset</button>
+        </div>
+        <div class="pin-address" id="pickupAddress">Not set — click the route</div>
+        <div class="pin-walk" id="pickupWalk" style="display:none">🚶 <span id="pickupWalkDist">–</span> km walk</div>
+      </div>
+      <div class="pin-status-card" id="dropStatus">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div class="pin-label red-label">🏁 Drop Point</div>
+          <button class="btn btn-ghost btn-xs" onclick="resetDropPin()">Reset</button>
+        </div>
+        <div class="pin-address" id="dropAddress">Not set — set pickup first</div>
+        <div class="pin-walk" id="dropWalk" style="display:none">🚶 <span id="dropWalkDist">–</span> km walk</div>
+      </div>
+
+      <div id="dynamicStats" style="display:none; padding:1.2rem; background:var(--bg-card2); border:1px solid var(--border); border-radius:12px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+          <span style="color:var(--muted);">Ride Distance:</span>
+          <strong id="liveDistance" style="color:var(--text);">–</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+          <span style="color:var(--muted);">Estimated Fare:</span>
+          <strong id="liveFare" style="color:var(--accent); font-size:1.1rem;">–</strong>
+        </div>
+      </div>
+
+      <div class="route-info-mini">
+        <div class="route-info-row">
+          <span>Rider</span><strong>{{ route.rider.name }}</strong>
+        </div>
+        <div class="route-info-row">
+          <span>Vehicle</span><strong>{{ route.vehicle_type | capitalize }}</strong>
+        </div>
+        <div class="route-info-row">
+          <span>Departure</span><strong>{{ route.departure_datetime.strftime('%d %b %Y, %H:%M') }}</strong>
+        </div>
+        <div class="route-info-row">
+          <span>Price</span><strong>₹{{ route.price_per_km }}/km</strong>
+        </div>
+      </div>
+
+      <form id="pinForm" action="{{ url_for('bookings.booking_summary', route_id=route.id) }}" method="get">
+        <input type="hidden" name="pickup_lat" id="pickupLat" />
+        <input type="hidden" name="pickup_lng" id="pickupLng" />
+        <input type="hidden" name="drop_lat" id="dropLat" />
+        <input type="hidden" name="drop_lng" id="dropLng" />
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="continueBtn" disabled>
+          Continue to Summary →
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Pass route data to JS -->
+<script>
+const ROUTE_DATA = {{ route.get_polyline() | tojson }};
+const PRICE_PER_KM = {{ route.price_per_km }};
+const SRC_LAT = {{ search.get('src_lat', 0) }};
+const SRC_LNG = {{ search.get('src_lng', 0) }};
+const DST_LAT = {{ search.get('dst_lat', 0) }};
+const DST_LNG = {{ search.get('dst_lng', 0) }};
+const SNAP_URL = "{{ url_for('maps.snap_to_route') }}";
+const REVERSE_GEOCODE_URL = "{{ url_for('maps.reverse_geocode_point') }}";
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

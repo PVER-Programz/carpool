@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="page-container narrow">
+  <div class="page-header-row">
+    <h1>🔔 Notifications</h1>
+  </div>
+
+  <div class="notifications-list" style="display:flex; flex-direction:column; gap:0.5rem; margin-top:1rem;">
+    {% if notifications %}
+      {% for n in notifications %}
+      <a href="{{ n.link if n.link else '#' }}" class="notification-item" style="display:flex; gap:1rem; padding:1.2rem; background:var(--bg-card); border-radius:12px; border:1px solid {% if not n.is_read %}var(--primary){% else %}var(--border){% endif %}; text-decoration:none; color:inherit; transition:transform 0.2s;">
+        <div style="font-size:1.5rem;">{% if not n.is_read %}🔵{% else %}⚪{% endif %}</div>
+        <div style="flex:1;">
+          <div style="font-weight:500; font-size:1.05rem; margin-bottom:0.25rem;">{{ n.message }}</div>
+          <div style="color:var(--text-muted); font-size:0.85rem;">{{ n.created_at.strftime('%d %b, %H:%M') }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    {% else %}
+    <div class="info-card" style="text-align:center; padding:4rem 1rem;">
+      <div style="font-size:3rem; margin-bottom:1rem; opacity:0.5">📭</div>
+      <h3 style="color:var(--text-muted)">All caught up!</h3>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<style>
+.notification-item:hover { transform: translateY(-2px); border-color:var(--primary-d); }
+</style>
+{% endblock %}

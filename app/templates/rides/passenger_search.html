@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Find a Ride{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="form-page-header">
+    <h1>🔍 Find Your Ride</h1>
+    <p>Enter your journey details and we'll match you with routes already going your way</p>
+  </div>
+
+  <div class="search-card">
+    <form id="searchForm" action="{{ url_for('rides.passenger_results') }}" method="get">
+
+      <!-- Source -->
+      <div class="location-input-group">
+        <div class="location-dot green"></div>
+        <div class="form-group flex-1">
+          <label class="form-label">From (Your Location)</label>
+          <div class="location-input-wrap">
+            <input type="text" id="srcInput" class="form-input" placeholder="Search pickup location..." autocomplete="off" />
+            <button type="button" class="gps-btn" id="gpsBtn" title="Use my location">📍</button>
+          </div>
+          <input type="hidden" name="src_lat" id="srcLat" required />
+          <input type="hidden" name="src_lng" id="srcLng" required />
+          <input type="hidden" name="src_address" id="srcAddress" />
+          <div class="geocode-results" id="srcResults"></div>
+        </div>
+      </div>
+
+      <div class="route-vline"></div>
+
+      <!-- Destination -->
+      <div class="location-input-group">
+        <div class="location-dot red"></div>
+        <div class="form-group flex-1">
+          <label class="form-label">To (Your Destination)</label>
+          <div class="location-input-wrap">
+            <input type="text" id="dstInput" class="form-input" placeholder="Search destination..." autocomplete="off" />
+          </div>
+          <input type="hidden" name="dst_lat" id="dstLat" required />
+          <input type="hidden" name="dst_lng" id="dstLng" required />
+          <input type="hidden" name="dst_address" id="dstAddress" />
+          <div class="geocode-results" id="dstResults"></div>
+        </div>
+      </div>
+
+      <!-- Saved Places Quick Select -->
+      {% if saved_places %}
+      <div class="saved-places">
+        <label class="form-label">Saved Places</label>
+        <div class="saved-chips">
+          {% for place in saved_places %}
+          <button type="button" class="saved-chip" data-lat="{{ place.lat }}" data-lng="{{ place.lng }}" data-label="{{ place.label }}">
+            📌 {{ place.label }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Time & Preferences -->
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Departure Time</label>
+          <input type="datetime-local" name="departure_time" class="form-input" id="departureTime" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preferred Vehicle</label>
+          <select name="preferred_vehicle" class="form-select">
+            <option value="">Any Vehicle</option>
+            <option value="car">🚗 Car</option>
+            <option value="bike">🏍 Bike</option>
+            <option value="scooter">🛵 Scooter</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Max Walking Distance: <strong id="walkLabel">1.0 km</strong></label>
+        <input type="range" name="max_walk_km" min="0.2" max="5.0" step="0.1" value="1.0" class="range-slider" id="walkSlider" />
+        <div class="range-labels"><span>200m</span><span>5 km</span></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-full" id="searchBtn">
+        <span class="btn-icon">🔍</span> Search Routes
+      </button>
+    </form>
+  </div>
+
+  <!-- Mini preview map -->
+  <div class="preview-map-card">
+    <div id="previewMap" style="height:220px; border-radius:12px;"></div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/passenger.js') }}"></script>
+{% endblock %}

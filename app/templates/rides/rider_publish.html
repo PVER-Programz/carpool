@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Publish Route{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="form-page-header">
+    <h1>🗺 Publish Your Route</h1>
+    <p>Draw your route on the map then set your schedule and pricing</p>
+  </div>
+
+  <form id="publishForm" action="{{ url_for('rides.rider_publish') }}" method="post">
+    <!-- Map -->
+    <div class="map-card">
+      <div class="map-instructions">
+        <span>1. Search start & end points</span>
+        <span>2. Click "Get Route" to fetch the road path</span>
+        <span>3. Adjust if needed</span>
+      </div>
+      <div class="rider-location-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Start Location</label>
+          <input type="text" id="startInput" class="form-input" placeholder="e.g. Koramangala, Bangalore" />
+          <div class="geocode-results" id="startResults"></div>
+        </div>
+        <div class="form-group flex-1">
+          <label class="form-label">End Location</label>
+          <input type="text" id="endInput" class="form-input" placeholder="e.g. MG Road, Bangalore" />
+          <div class="geocode-results" id="endResults"></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="getRouteBtn">Get Route</button>
+      </div>
+      <div id="publishMap" style="height:380px; border-radius:12px; margin-top:0.75rem;"></div>
+      <div id="routeInfo" class="route-info-bar hidden">
+        <span id="routeDistance">–</span> km route loaded ✓
+        <button type="button" class="btn btn-ghost btn-sm" id="clearRouteBtn">Clear</button>
+      </div>
+    </div>
+
+    <!-- Hidden fields -->
+    <input type="hidden" name="start_lat" id="startLat" required />
+    <input type="hidden" name="start_lng" id="startLng" required />
+    <input type="hidden" name="end_lat" id="endLat" required />
+    <input type="hidden" name="end_lng" id="endLng" required />
+    <input type="hidden" name="start_address" id="startAddress" />
+    <input type="hidden" name="end_address" id="endAddress" />
+    <input type="hidden" name="polyline_json" id="polylineJson" value="[]" required />
+    <input type="hidden" name="distance_km" id="distanceKm" value="0" />
+
+    <!-- Schedule & pricing -->
+    <div class="form-card">
+      <div class="form-section-title">Schedule</div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Departure Date & Time <span class="required">*</span></label>
+          <input type="datetime-local" name="departure_datetime" class="form-input" required id="departureInput" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vehicle Type <span class="required">*</span></label>
+          <select name="vehicle_id" class="form-select" required>
+            {% for v in current_user.vehicles %}
+            <option value="{{ v.id }}" data-type="{{ v.type }}" data-capacity="{{ v.seat_capacity }}">
+              {{ "🚗" if v.type=="car" else "🏍️" if v.type=="bike" else "🛵" }} {{ v.model }} ({{ v.number }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section-title">Pricing & Seats</div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Available Seats <span class="required">*</span></label>
+          <input type="number" name="seats_available" class="form-input" min="1" max="10" value="1" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Price per km (₹) <span class="required">*</span></label>
+          <input type="number" name="price_per_km" class="form-input" min="0.5" max="50" step="0.5" value="5" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes for Passengers</label>
+        <textarea name="notes" class="form-textarea" rows="2" placeholder="e.g. No smoking, pets welcome, AC car..."></textarea>
+      </div>
+
+
+
+      <div class="fare-preview" id="farePreview" style="display:none">
+        <div class="fare-preview-label">Estimated earnings for this route</div>
+        <div class="fare-preview-value" id="farePreviewVal">₹ –</div>
+      </div>
+
+      <div class="form-actions">
+        <a href="{{ url_for('rides.index') }}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary btn-lg" id="publishBtn" disabled>🚀 Publish Route</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/rider.js') }}"></script>
+{% endblock %}

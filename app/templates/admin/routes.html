@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Admin — Routes{% endblock %}
+{% block content %}
+<div class="page-container">
+  <div class="page-header-row">
+    <h1>Routes</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-sm">← Dashboard</a>
+  </div>
+  <div class="table-card">
+    <table class="admin-table full-table">
+      <thead>
+        <tr><th>#</th><th>Rider</th><th>From → To</th><th>Departure</th><th>Vehicle</th><th>Seats</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for r in routes.items %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.rider.name }}</td>
+          <td>{{ r.start_address[:20] }} → {{ r.end_address[:20] }}</td>
+          <td>{{ r.departure_datetime.strftime('%d %b, %H:%M') }}</td>
+          <td>{{ r.vehicle_type }}</td>
+          <td>{{ r.seats_available }}/{{ r.seats_total }}</td>
+          <td><span class="status-badge status-{{ r.status }}">{{ r.status }}</span></td>
+          <td>
+            {% if r.status == 'active' %}
+            <form action="{{ url_for('admin.force_cancel_route', route_id=r.id) }}" method="post" style="display:inline">
+              <button class="btn btn-danger btn-xs">Cancel</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pagination">
+      {% if routes.has_prev %}
+      <a href="{{ url_for('admin.routes', page=routes.prev_num) }}" class="btn btn-ghost btn-sm">← Prev</a>
+      {% endif %}
+      <span>Page {{ routes.page }} of {{ routes.pages }}</span>
+      {% if routes.has_next %}
+      <a href="{{ url_for('admin.routes', page=routes.next_num) }}" class="btn btn-ghost btn-sm">Next →</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CarpoolGo{% endblock %} — Route-Based Rideshare</title>
+  <meta name="description" content="{% block description %}Find carpools and bike rides along your route. CarpoolGo connects drivers and passengers for greener, cheaper commutes.{% endblock %}" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- App CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('rides.index') }}" class="nav-brand">
+        <span class="brand-icon">🚗</span>
+        <span class="brand-name">CarpoolGo</span>
+      </a>
+
+      {% if current_user.is_authenticated %}
+      <div class="nav-links" id="navLinks">
+        <a href="{{ url_for('rides.index') }}" class="nav-link {% if request.endpoint == 'rides.index' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('rides.passenger_search') }}" class="nav-link">Find Ride</a>
+        {% if current_user.is_rider %}
+        <a href="{{ url_for('rides.rider_publish') }}" class="nav-link">Publish Route</a>
+        <a href="{{ url_for('rides.my_routes') }}" class="nav-link">My Routes</a>
+        {% endif %}
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.dashboard') }}" class="nav-link admin-link">Admin</a>
+        {% endif %}
+      </div>
+      <div class="nav-user" style="display:flex; align-items:center; gap:1rem;">
+        <a href="{{ url_for('profiles.notifications') }}" class="nav-icon" title="Notifications" style="font-size:1.25rem; text-decoration:none;">🔔</a>
+        <a href="{{ url_for('profiles.profile') }}" class="nav-avatar" title="{{ current_user.name }}">
+          {% if current_user.profile_pic %}
+          <img src="{{ current_user.profile_pic }}" alt="{{ current_user.name }}" />
+          {% else %}
+          <span class="avatar-initials">{{ current_user.name[0].upper() }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm">Logout</a>
+      </div>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm">Sign In</a>
+      {% endif %}
+
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="toast-container" id="toastContainer">
+    {% for category, message in messages %}
+    <div class="toast toast-{{ category }}" role="alert">
+      <span class="toast-icon">
+        {% if category == 'success' %}✓{% elif category == 'danger' %}✕{% elif category == 'warning' %}⚠{% else %}ℹ{% endif %}
+      </span>
+      <span class="toast-message">{{ message }}</span>
+      <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- Main Content -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <span class="brand-icon">🚗</span>
+        <strong>CarpoolGo</strong>
+        <span class="footer-tagline">Share the ride, save the planet.</span>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('rides.passenger_search') }}">Find a Ride</a>
+        {% if current_user.is_authenticated and current_user.is_rider %}
+        <a href="{{ url_for('rides.rider_publish') }}">Publish Route</a>
+        {% endif %}
+        <a href="{{ url_for('profiles.profile') }}">Profile</a>
+      </div>
+      <p class="footer-copy">© 2024 CarpoolGo · Built with Python &amp; Flask · Powered by OpenStreetMap</p>
+    </div>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- App JS -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

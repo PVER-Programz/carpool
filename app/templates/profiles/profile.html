@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="profile-page">
+
+    <!-- Profile Header Card -->
+    <div class="profile-header-card">
+      <div class="profile-avatar-wrap">
+        {% if user.profile_pic %}
+        <img src="{{ user.profile_pic }}" alt="{{ user.name }}" class="profile-avatar" />
+        {% else %}
+        <div class="profile-avatar-placeholder">{{ user.name[0].upper() }}</div>
+        {% endif %}
+        {% if user.is_rider and user.rider_profile and user.rider_profile.is_verified %}
+        <div class="verified-badge" title="Verified Rider">✓</div>
+        {% endif %}
+      </div>
+      <div class="profile-info">
+        <h1 class="profile-name">{{ user.name }}</h1>
+        <p class="profile-email">{{ user.email }}</p>
+        {% if user.is_rider %}
+        <span class="role-badge badge-rider">🏍 Rider</span>
+        {% else %}
+        <span class="role-badge badge-passenger">🧳 Passenger</span>
+        {% endif %}
+        {% if user.is_admin %}<span class="role-badge badge-admin">👑 Admin</span>{% endif %}
+      </div>
+      <a href="{{ url_for('profiles.edit_profile') }}" class="btn btn-ghost btn-sm">Edit Profile</a>
+    </div>
+
+    <div class="profile-body">
+      <!-- Contact Info -->
+      <div class="info-card">
+        <h2 class="card-title">Contact Information</h2>
+        <div class="info-row">
+          <span class="info-icon">📞</span>
+          <span>{{ user.phone or '<em>Not set</em>' | safe }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-icon">✈️</span>
+          {% if user.telegram_id %}
+          <a href="https://t.me/{{ user.telegram_id }}" target="_blank" class="telegram-link">@{{ user.telegram_id }}</a>
+          {% else %}
+          <span><em>Telegram not set</em></span>
+          {% endif %}
+        </div>
+        <div class="info-row">
+          <span class="info-icon">👤</span>
+          <span>{{ user.gender | capitalize if user.gender else 'Not specified' }}</span>
+        </div>
+      </div>
+
+      <!-- Rider Section -->
+      {% if user.is_rider and user.rider_profile %}
+      {% set rp = user.rider_profile %}
+      <div class="info-card rider-card">
+        <h2 class="card-title">🏍 Rider Details</h2>
+        <div class="rider-stats-row">
+          <div class="rider-stat">
+            <div class="stat-value">{{ "%.1f"|format(rp.rating_avg) }}</div>
+            <div class="stat-label">⭐ Rating</div>
+          </div>
+          <div class="rider-stat">
+            <div class="stat-value">{{ rp.rides_completed }}</div>
+            <div class="stat-label">Rides</div>
+          </div>
+          <div class="rider-stat">
+            <div class="stat-value">{{ rp.seat_capacity }}</div>
+            <div class="stat-label">Seats</div>
+          </div>
+        </div>
+        <div class="info-row"><span class="info-label">Vehicle:</span> {{ rp.vehicle_type | capitalize }} — {{ rp.vehicle_model }}</div>
+        <div class="info-row"><span class="info-label">Number:</span> {{ rp.vehicle_number }}</div>
+        <div class="badge-row">
+          {% if rp.helmet_available %}<span class="feature-badge">⛑ Helmet Available</span>{% endif %}
+          {% if rp.women_only %}<span class="feature-badge badge-pink">♀ Women Only</span>{% endif %}
+          {% if rp.is_verified %}<span class="feature-badge badge-green">✓ Verified</span>{% endif %}
+        </div>
+      </div>
+      {% elif not user.is_rider %}
+      <div class="rider-cta-card">
+        <div class="cta-icon">💵</div>
+        <h3>Earn on your daily commute</h3>
+        <p>Publish your regular routes and earn money from passengers along the way.</p>
+        <a href="{{ url_for('profiles.register_rider') }}" class="btn btn-accent">Register as Rider &amp; Earn</a>
+      </div>
+      {% endif %}
+
+      <!-- Recent Bookings -->
+      <div class="info-card">
+        <div class="card-title-row">
+          <h2 class="card-title">Recent Bookings</h2>
+          <a href="{{ url_for('profiles.my_bookings') }}" class="link-sm">View all →</a>
+        </div>
+        {% if bookings %}
+        <div class="booking-list">
+          {% for b in bookings %}
+          <div class="booking-mini-card status-{{ b.status }}">
+            <div class="booking-route">
+              <span>📍 {{ b.pickup_address or 'Pickup' }}</span>
+              <span class="route-arrow">→</span>
+              <span>🏁 {{ b.drop_address or 'Drop' }}</span>
+            </div>
+            <div class="booking-meta">
+              <span class="status-pill">{{ b.status }}</span>
+              <span class="fare-text">₹{{ "%.0f"|format(b.fare) }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state-sm">No bookings yet. <a href="{{ url_for('rides.passenger_search') }}">Find a ride</a></div>
+        {% endif %}
+      </div>
+
+      <!-- My Routes (for riders) -->
+      {% if user.is_rider and my_routes %}
+      <div class="info-card">
+        <div class="card-title-row">
+          <h2 class="card-title">Recent Routes</h2>
+          <a href="{{ url_for('rides.my_routes') }}" class="link-sm">View all →</a>
+        </div>
+        <div class="booking-list">
+          {% for r in my_routes %}
+          <div class="booking-mini-card status-{{ r.status }}">
+            <div class="booking-route">
+              <span>🟢 {{ r.start_address[:30] }}</span>
+              <span class="route-arrow">→</span>
+              <span>🔴 {{ r.end_address[:30] }}</span>
+            </div>
+            <div class="booking-meta">
+              <span class="status-pill">{{ r.status }}</span>
+              <span>{{ r.departure_datetime.strftime('%d %b, %H:%M') }}</span>
+              <span>{{ r.seats_available }}/{{ r.seats_total }} seats</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+{% block content %}
+<div class="page-container">
+  <div class="page-header-row">
+    <h1>My Bookings</h1>
+    <a href="{{ url_for('rides.passenger_search') }}" class="btn btn-primary btn-sm">+ Find a Ride</a>
+  </div>
+  {% if bookings %}
+  <div class="bookings-list">
+    {% for b in bookings %}
+    <div class="booking-card status-{{ b.status }}">
+      <div class="booking-card-header">
+        <span class="status-badge status-{{ b.status }}">{{ b.status | upper }}</span>
+        <span class="booking-id">#{{ b.id }}</span>
+        <span class="booking-date">{{ b.created_at.strftime('%d %b %Y') }}</span>
+      </div>
+      <div class="booking-route-row">
+        <div class="route-step">
+          <span class="dot green-dot"></span>
+          <span>{{ b.pickup_address or 'Pickup' }}</span>
+        </div>
+        <div class="route-arrow-lg">→</div>
+        <div class="route-step">
+          <span class="dot red-dot"></span>
+          <span>{{ b.drop_address or 'Drop' }}</span>
+        </div>
+      </div>
+      <div class="booking-meta-row">
+        <span>🚗 {{ b.route.vehicle_type | capitalize }} · {{ b.route.rider.name }}</span>
+        <span>📅 {{ b.route.departure_datetime.strftime('%d %b, %H:%M') }}</span>
+        <span>🛣 {{ "%.1f"|format(b.ride_distance_km) }} km</span>
+        <span>₹{{ "%.0f"|format(b.fare) }}</span>
+      </div>
+      <div class="booking-actions">
+        {% if b.status in ['confirmed', 'pending'] %}
+        <form action="{{ url_for('bookings.cancel', booking_id=b.id) }}" method="post"
+              onsubmit="return confirm('Cancel this booking?')">
+          <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+        </form>
+        {% endif %}
+        {% if b.status == 'confirmed' %}
+          {% if b.route.rider.telegram_id %}
+          <a href="https://t.me/{{ b.route.rider.telegram_id }}" target="_blank" class="btn btn-primary btn-sm">✈️ Telegram Rider</a>
+          {% endif %}
+          {% if b.route.rider.phone %}
+          <a href="tel:{{ b.route.rider.phone }}" class="btn btn-ghost btn-sm">📞 Call Rider</a>
+          {% endif %}
+        {% endif %}
+        {% if b.status == 'completed' and not b.review %}
+        <a href="{{ url_for('bookings.submit_review', booking_id=b.id) }}" class="btn btn-ghost btn-sm">⭐ Leave Review</a>
+        {% endif %}
+        {% if b.review %}
+        <span class="review-chip">⭐ {{ b.review.rating }}/5 — Reviewed</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🧳</div>
+    <h2>No bookings yet</h2>
+    <p>Search for rides matching your route and book your first trip!</p>
+    <a href="{{ url_for('rides.passenger_search') }}" class="btn btn-primary">Find a Ride</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

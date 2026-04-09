@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Booking Summary{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-container narrow">
+  <div class="form-page-header">
+    <h1>📋 Booking Summary</h1>
+    <p>Review your trip details before confirming</p>
+  </div>
+
+  <!-- Summary Map -->
+  <div class="summary-map-card">
+    <div id="summaryMap" style="height:260px; border-radius:12px;"></div>
+  </div>
+
+  <!-- Rider card -->
+  <div class="summary-section-card">
+    <h2 class="summary-section-title">Rider</h2>
+    <div class="rider-info-row">
+      <div class="rider-avatar-sm">
+        {% if route.rider.profile_pic %}
+        <img src="{{ route.rider.profile_pic }}" alt="{{ route.rider.name }}" />
+        {% else %}
+        <span>{{ route.rider.name[0].upper() }}</span>
+        {% endif %}
+      </div>
+      <div class="rider-meta">
+        <strong>{{ route.rider.name }}</strong>
+        {% if route.rider.rider_profile %}
+        <span>⭐ {{ "%.1f"|format(route.rider.rider_profile.rating_avg) }} · {{ route.rider.rider_profile.rides_completed }} rides</span>
+        <span>{{ route.vehicle_type | capitalize }} — {{ route.rider.rider_profile.vehicle_model }}</span>
+        {% endif %}
+      </div>
+      {% if route.rider.telegram_id %}
+      <a href="https://t.me/{{ route.rider.telegram_id }}" target="_blank" class="btn btn-ghost btn-sm">✈️ Telegram</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Journey details -->
+  <div class="summary-section-card">
+    <h2 class="summary-section-title">Your Journey</h2>
+    <div class="journey-step">
+      <div class="journey-dot green-dot"></div>
+      <div class="journey-info">
+        <div class="journey-label">Pickup</div>
+        <div class="journey-addr">{{ pickup_address }}</div>
+        <div class="walk-info">🚶 Walk {{ walk_to_pickup }} km from your location</div>
+      </div>
+      <div class="journey-time">
+        Reach by<br /><strong>{{ pickup_eta.strftime('%H:%M') if pickup_eta else '–' }}</strong>
+      </div>
+    </div>
+    <div class="journey-vline"></div>
+    <div class="journey-step">
+      <div class="journey-dot red-dot"></div>
+      <div class="journey-info">
+        <div class="journey-label">Drop</div>
+        <div class="journey-addr">{{ drop_address }}</div>
+        <div class="walk-info">🚶 Walk {{ walk_from_drop }} km to your destination</div>
+      </div>
+      <div class="journey-time">
+        ETA<br /><strong>{{ drop_eta.strftime('%H:%M') if drop_eta else '–' }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fare breakdown -->
+  <div class="summary-section-card fare-section">
+    <h2 class="summary-section-title">Fare</h2>
+    <div class="fare-breakdown">
+      <div class="fare-row">
+        <span>Ride Distance</span><span>{{ ride_distance_km }} km</span>
+      </div>
+      <div class="fare-row">
+        <span>Rate</span><span>₹{{ route.price_per_km }}/km</span>
+      </div>
+      <div class="fare-divider"></div>
+      <div class="fare-row fare-total">
+        <span>Total Fare</span><span>{{ fare_str }}</span>
+      </div>
+    </div>
+    <div class="co2-chip">🌱 You save ~{{ co2 }}g CO₂ vs driving alone</div>
+  </div>
+
+  <!-- Confirm form -->
+  <form action="{{ url_for('bookings.confirm_booking', route_id=route.id) }}" method="post">
+    <div class="form-group">
+      <label class="form-label">Notes for rider (optional)</label>
+      <textarea name="notes" class="form-textarea" rows="2" placeholder="e.g. I'll be at the blue gate..."></textarea>
+    </div>
+    <div class="form-actions sticky-actions">
+      <a href="{{ url_for('bookings.pickup_drop', route_id=route.id) }}" class="btn btn-ghost">← Back</a>
+      <button type="submit" class="btn btn-primary btn-lg">🤝 Join with rider</button>
+    </div>
+  </form>
+</div>
+
+<!-- Pass data to JS for mini map -->
+<script>
+const SUMMARY_POLYLINE = {{ route.get_polyline() | tojson }};
+const PICKUP_COORD = [{{ pickup_lat }}, {{ pickup_lng }}];
+const DROP_COORD = [{{ drop_lat }}, {{ drop_lng }}];
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}My Routes{% endblock %}
+{% block content %}
+<div class="page-container">
+  <div class="page-header-row">
+    <h1>My Published Routes</h1>
+    <a href="{{ url_for('rides.rider_publish') }}" class="btn btn-primary btn-sm">+ Publish Route</a>
+  </div>
+  {% if routes %}
+  <div class="routes-grid">
+    {% for r in routes %}
+    <div class="route-manage-card status-{{ r.status }}">
+      <div class="route-manage-header">
+        <span class="status-badge status-{{ r.status }}">{{ r.status | upper }}</span>
+        <span class="route-date">{{ r.departure_datetime.strftime('%d %b %Y, %H:%M') }}</span>
+      </div>
+      <div class="route-path-compact">
+        <span class="dot green-dot"></span>
+        <span class="path-text">{{ r.start_address[:35] }}</span>
+        <span class="route-arrow">→</span>
+        <span class="dot red-dot"></span>
+        <span class="path-text">{{ r.end_address[:35] }}</span>
+      </div>
+      <div class="route-stats-compact">
+        <span>{{ r.distance_km }} km</span>
+        <span>₹{{ r.price_per_km }}/km</span>
+        <span>{{ r.seats_available }}/{{ r.seats_total }} seats</span>
+        <span>{{ r.vehicle_type | capitalize }}</span>
+      </div>
+      <div class="route-booking-stats">
+        <span>👥 {{ r.bookings | selectattr('status', 'eq', 'confirmed') | list | length }} passenger(s)</span>
+      </div>
+      <div class="route-manage-actions">
+        <a href="{{ url_for('rides.route_detail', route_id=r.id) }}" class="btn btn-ghost btn-sm">View</a>
+        {% if r.status == 'active' %}
+        <form action="{{ url_for('rides.cancel_route', route_id=r.id) }}" method="post"
+              onsubmit="return confirm('Cancel this route?')">
+          <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🗺</div>
+    <h2>No routes yet</h2>
+    <p>Earn money on your commute by publishing your daily routes.</p>
+    <a href="{{ url_for('rides.rider_publish') }}" class="btn btn-accent">Publish Your First Route</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

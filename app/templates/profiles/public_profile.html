@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ user.name }}'s Profile{% endblock %}
+{% block content %}
+<div class="page-container narrow">
+  <div class="profile-header-card">
+    <div class="profile-avatar-wrap">
+      {% if user.profile_pic %}
+      <img src="{{ user.profile_pic }}" alt="{{ user.name }}" class="profile-avatar" />
+      {% else %}
+      <div class="profile-avatar-placeholder">{{ user.name[0].upper() }}</div>
+      {% endif %}
+    </div>
+    <div class="profile-info">
+      <h1 class="profile-name">{{ user.name }}</h1>
+      {% if user.is_rider %}<span class="role-badge badge-rider">🏍 Rider</span>{% endif %}
+    </div>
+  </div>
+  {% if user.is_rider and user.rider_profile %}
+  {% set rp = user.rider_profile %}
+  <div class="info-card rider-card">
+    <h2 class="card-title">Rider Info</h2>
+    <div class="rider-stats-row">
+      <div class="rider-stat"><div class="stat-value">{{ "%.1f"|format(rp.rating_avg) }}</div><div class="stat-label">⭐ Rating</div></div>
+      <div class="rider-stat"><div class="stat-value">{{ rp.rides_completed }}</div><div class="stat-label">Rides</div></div>
+    </div>
+    <div class="info-row"><span class="info-label">Vehicle:</span> {{ rp.vehicle_type | capitalize }} — {{ rp.vehicle_model }}</div>
+    <div class="badge-row">
+      {% if rp.helmet_available %}<span class="feature-badge">⛑ Helmet</span>{% endif %}
+      {% if rp.women_only %}<span class="feature-badge badge-pink">♀ Women Only</span>{% endif %}
+      {% if rp.is_verified %}<span class="feature-badge badge-green">✓ Verified</span>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% if user.telegram_id %}
+  <a href="https://t.me/{{ user.telegram_id }}" target="_blank" class="btn btn-ghost">✈️ Contact on Telegram</a>
+  {% endif %}
+</div>
+{% endblock %}

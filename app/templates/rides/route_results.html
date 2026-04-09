@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Route Results{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <!-- Results header -->
+  <div class="results-header">
+    <div>
+      <h1>{{ count }} Route{{ 's' if count != 1 }} Found</h1>
+      <p class="results-subtitle">
+        <strong>{{ src_address or 'Source' }}</strong> → <strong>{{ dst_address or 'Destination' }}</strong>
+      </p>
+    </div>
+    <a href="{{ url_for('rides.passenger_search') }}" class="btn btn-ghost btn-sm">← Edit Search</a>
+  </div>
+
+  <!-- Badge legend -->
+  <div class="badge-legend">
+    <span class="badge-legend-item"><span class="badge-dot best-route"></span> Best Match</span>
+    <span class="badge-legend-item"><span class="badge-dot closest-pickup"></span> Closest Pickup</span>
+    <span class="badge-legend-item"><span class="badge-dot cheapest"></span> Cheapest</span>
+    <span class="badge-legend-item"><span class="badge-dot fastest"></span> On-time</span>
+  </div>
+
+  {% if results %}
+  <div class="route-results-list">
+    {% for item in results %}
+    {% set route = item.route %}
+    {% set breakdown = item.breakdown %}
+    {% set badges = item.badges %}
+
+    <div class="route-card {% if 'best_route' in badges %}card-featured{% endif %}" data-route-id="{{ route.id }}">
+
+      <!-- Badge strip -->
+      {% if badges %}
+      <div class="badge-strip">
+        {% if 'best_route' in badges %}<span class="badge badge-best">🏆 Best Match</span>{% endif %}
+        {% if 'closest_pickup' in badges %}<span class="badge badge-pickup">📍 Closest Pickup</span>{% endif %}
+        {% if 'closest_drop' in badges %}<span class="badge badge-drop">🏁 Closest Drop</span>{% endif %}
+        {% if 'cheapest' in badges %}<span class="badge badge-cheap">💰 Cheapest</span>{% endif %}
+        {% if 'fastest' in badges %}<span class="badge badge-fast">⚡ On-time</span>{% endif %}
+        {% if 'preferred_vehicle' in badges %}<span class="badge badge-vehicle">✓ Your Vehicle</span>{% endif %}
+      </div>
+      {% endif %}
+
+      <div class="route-card-body">
+        <!-- Rider info -->
+        <div class="rider-info-row">
+          <div class="rider-avatar-sm">
+            {% if route.rider.profile_pic %}
+            <img src="{{ route.rider.profile_pic }}" alt="{{ route.rider.name }}" />
+            {% else %}
+            <span>{{ route.rider.name[0].upper() }}</span>
+            {% endif %}
+          </div>
+          <div class="rider-meta">
+            <strong class="rider-name">{{ route.rider.name }}</strong>
+            {% if route.rider.rider_profile %}
+            <span class="rider-rating">⭐ {{ "%.1f"|format(route.rider.rider_profile.rating_avg) }}</span>
+            {% endif %}
+          </div>
+          <div class="vehicle-chip">
+            {% if route.vehicle_type == 'car' %}🚗{% elif route.vehicle_type == 'bike' %}🏍{% else %}🛵{% endif %}
+            {{ route.vehicle_type | capitalize }}
+          </div>
+        </div>
+
+        <!-- Route path -->
+        <div class="route-path-row">
+          <div class="path-point">
+            <span class="dot green-dot"></span>
+            <span class="path-text">{{ route.start_address[:40] }}</span>
+          </div>
+          <div class="path-line"><span class="distance-badge">{{ "%.1f"|format(route.distance_km) }} km</span></div>
+          <div class="path-point">
+            <span class="dot red-dot"></span>
+            <span class="path-text">{{ route.end_address[:40] }}</span>
+          </div>
+        </div>
+
+        <!-- Stats row -->
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-icon">🕐</span>
+            <span>{{ route.departure_datetime.strftime('%d %b, %H:%M') }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-icon">💺</span>
+            <span>{{ route.seats_available }} seat{{ 's' if route.seats_available != 1 }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-icon">₹</span>
+            <span>{{ route.price_per_km }}/km</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-icon">🚶</span>
+            <span>{{ "%.1f"|format(breakdown.get('walk_to_pickup_km', 0)) }} km walk</span>
+          </div>
+        </div>
+
+        <!-- Rider badges -->
+        <div class="rider-badges-row">
+          {% if route.rider.rider_profile and route.rider.rider_profile.helmet_available %}
+          <span class="mini-badge">⛑ Helmet</span>
+          {% endif %}
+          {% if route.women_only %}
+          <span class="mini-badge pink-badge">♀ Women Only</span>
+          {% endif %}
+          {% if route.rider.rider_profile and route.rider.rider_profile.is_verified %}
+          <span class="mini-badge green-badge">✓ Verified</span>
+          {% endif %}
+        </div>
+
+        <!-- Score breakdown (expandable) -->
+        <button class="score-toggle" onclick="toggleScore(this)" data-score="{{ '%.1f'|format(item.score) }}">
+          Score: {{ "%.1f"|format(item.score) }} <span class="toggle-arrow">▼</span>
+        </button>
+        <div class="score-breakdown hidden">
+          <div class="score-grid">
+            <div class="score-item">
+              <span>Walk to pickup</span>
+              <span>{{ "%.2f"|format(breakdown.get('walk_to_pickup_km', 0)) }} km</span>
+            </div>
+            <div class="score-item">
+              <span>Walk from drop</span>
+              <span>{{ "%.2f"|format(breakdown.get('walk_from_drop_km', 0)) }} km</span>
+            </div>
+            <div class="score-item">
+              <span>Time difference</span>
+              <span>{{ "%.0f"|format(breakdown.get('time_diff_minutes', 0)) }} min</span>
+            </div>
+            <div class="score-item">
+              <span>Fare estimate</span>
+              <span>₹{{ "%.0f"|format(breakdown.get('fare_estimate', 0)) }}</span>
+            </div>
+            <div class="score-item">
+              <span>Ride distance</span>
+              <span>{{ "%.1f"|format(breakdown.get('ride_distance_km', 0)) }} km</span>
+            </div>
+            <div class="score-item">
+              <span>Vehicle match</span>
+              <span>{{ '✓ Yes' if breakdown.get('vehicle_match') else '✗ No' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="{{ url_for('bookings.pickup_drop', route_id=route.id) }}" class="btn btn-primary btn-sm btn-book">
+          Select This Route →
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <h2>No routes found</h2>
+    <p>No active routes match your search. Try adjusting the time, vehicle type, or walking distance.</p>
+    <a href="{{ url_for('rides.passenger_search') }}" class="btn btn-primary">Try Again</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function toggleScore(btn) {
+  const breakdown = btn.nextElementSibling;
+  breakdown.classList.toggle('hidden');
+  btn.querySelector('.toggle-arrow').textContent = breakdown.classList.contains('hidden') ? '▼' : '▲';
+}
+</script>
+{% endblock %}

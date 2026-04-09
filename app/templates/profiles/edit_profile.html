@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile{% endblock %}
+{% block content %}
+<div class="page-container narrow">
+  <div class="form-page-header">
+    <h1>Edit Profile</h1>
+    <p>Keep your info up to date for a smooth experience</p>
+  </div>
+  <div class="form-card">
+    <form action="{{ url_for('profiles.edit_profile') }}" method="post">
+      <div class="form-group">
+        <label class="form-label">Full Name <span class="required">*</span></label>
+        <input type="text" name="name" class="form-input" value="{{ user.name }}" required placeholder="Your full name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number <span class="required">*</span></label>
+        <input type="tel" name="phone" class="form-input" value="{{ user.phone or '' }}" placeholder="+91 98765 43210" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telegram Username</label>
+        <div class="input-prefix-wrap">
+          <span class="input-prefix">@</span>
+          <input type="text" name="telegram_id" class="form-input with-prefix" value="{{ user.telegram_id or '' }}" placeholder="yourtelegramid" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gender</label>
+        <select name="gender" class="form-select">
+          <option value="">Prefer not to say</option>
+          <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
+          <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
+          <option value="other" {% if user.gender == 'other' %}selected{% endif %}>Other</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <a href="{{ url_for('profiles.profile') }}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

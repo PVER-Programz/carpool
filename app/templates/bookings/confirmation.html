@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed!{% endblock %}
+
+{% block content %}
+<div class="page-container narrow">
+  <div class="confirmation-card">
+    <div class="confirmation-icon">✅</div>
+    <h1>Booking Confirmed!</h1>
+    <p class="booking-id">Booking ID: <strong>#{{ booking.id }}</strong></p>
+
+    <div class="confirmation-details">
+      <div class="confirm-row">
+        <span>Rider</span><strong>{{ booking.route.rider.name }}</strong>
+      </div>
+      <div class="confirm-row">
+        <span>Pickup</span><strong>{{ booking.pickup_address or 'See map' }}</strong>
+      </div>
+      <div class="confirm-row">
+        <span>Drop</span><strong>{{ booking.drop_address or 'See map' }}</strong>
+      </div>
+      <div class="confirm-row">
+        <span>Departure</span><strong>{{ booking.route.departure_datetime.strftime('%d %b %Y, %H:%M') }}</strong>
+      </div>
+      <div class="confirm-row">
+        <span>Reach pickup by</span><strong>{{ booking.pickup_eta.strftime('%H:%M') if booking.pickup_eta else '–' }}</strong>
+      </div>
+      <div class="confirm-row">
+        <span>Fare</span><strong>₹{{ "%.2f"|format(booking.fare) }}</strong>
+      </div>
+      <div class="confirm-row">
+        <span>CO₂ saved</span><strong>🌱 Est. savings vs solo car</strong>
+      </div>
+    </div>
+
+    <!-- Rider Contact -->
+    <div class="rider-contact-box">
+      <strong>Contact your rider</strong>
+      <div class="contact-actions">
+        {% if booking.route.rider.phone %}
+        <a href="tel:{{ booking.route.rider.phone }}" class="btn btn-ghost btn-sm">📞 Call</a>
+        {% endif %}
+        {% if booking.route.rider.telegram_id %}
+        <a href="https://t.me/{{ booking.route.rider.telegram_id }}" target="_blank" class="btn btn-ghost btn-sm">✈️ Telegram</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="confirmation-actions">
+      <form action="{{ url_for('bookings.cancel', booking_id=booking.id) }}" method="post"
+            onsubmit="return confirm('Cancel this booking?')">
+        <button type="submit" class="btn btn-danger btn-sm">Cancel Booking</button>
+      </form>
+      <a href="{{ url_for('profiles.my_bookings') }}" class="btn btn-ghost">My Bookings</a>
+      <a href="{{ url_for('rides.passenger_search') }}" class="btn btn-primary">Find Another Ride</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

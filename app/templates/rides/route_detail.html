@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Route Detail{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{% endblock %}
+{% block content %}
+<div class="page-container narrow">
+  <div class="info-card">
+    <h1 class="card-title">Route #{{ route.id }}</h1>
+    <div class="route-path-row">
+      <div class="path-point"><span class="dot green-dot"></span><span>{{ route.start_address }}</span></div>
+      <div class="path-line"><span class="distance-badge">{{ "%.1f"|format(route.distance_km) }} km</span></div>
+      <div class="path-point"><span class="dot red-dot"></span><span>{{ route.end_address }}</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item">🕐 {{ route.departure_datetime.strftime('%d %b %Y, %H:%M') }}</div>
+      <div class="stat-item">💺 {{ route.seats_available }}/{{ route.seats_total }} seats</div>
+      <div class="stat-item">₹ {{ route.price_per_km }}/km</div>
+      <div class="stat-item">{{ route.vehicle_type | capitalize }}</div>
+    </div>
+    {% if route.notes %}<p class="info-row">📝 {{ route.notes }}</p>{% endif %}
+    <div id="routeDetailMap" style="height:260px;border-radius:12px;margin-top:1rem"></div>
+  </div>
+  {% if current_user.id == route.rider_user_id %}
+  <div class="info-card">
+    <h2 class="card-title">Passengers & Requests ({{ route.bookings|length }})</h2>
+    {% for b in route.bookings %}
+      {% if b.status in ['confirmed', 'pending'] %}
+      <div class="booking-mini-card status-{{ b.status }}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <strong>{{ b.passenger.name }}</strong>
+            <span class="status-badge status-{{ b.status }}" style="margin-left:0.5rem">{{ b.status|upper }}</span>
+            <div class="booking-route" style="margin-top:0.25rem;">📍 {{ b.pickup_address or 'Pickup' }} → 🏁 {{ b.drop_address or 'Drop' }}</div>
+            <div class="booking-meta">₹{{ "%.0f"|format(b.fare) }} · ETA {{ b.pickup_eta.strftime('%H:%M') if b.pickup_eta else '–' }}</div>
+            {% if b.passenger_notes %}
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:0.25rem;">📝 {{ b.passenger_notes }}</div>
+            {% endif %}
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-direction:column; align-items:flex-end;">
+            {% if b.status == 'pending' %}
+              <form action="{{ url_for('bookings.accept', booking_id=b.id) }}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-success btn-sm" style="background:var(--success); color:#000;">Accept</button>
+              </form>
+              <form action="{{ url_for('bookings.reject', booking_id=b.id) }}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+              </form>
+            {% elif b.status == 'confirmed' %}
+              {% if b.passenger.telegram_id %}
+              <a href="https://t.me/{{ b.passenger.telegram_id }}" target="_blank" class="btn btn-primary btn-sm">✈️ Telegram</a>
+              {% endif %}
+              {% if b.passenger.phone %}
+              <a href="tel:{{ b.passenger.phone }}" class="btn btn-ghost btn-sm">📞 Call</a>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    {% else %}
+    <p style="color:var(--muted); font-size:0.9rem;">No passenger requests yet.</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="form-actions">
+    <a href="{{ url_for('rides.my_routes') }}" class="btn btn-ghost">← Back</a>
+    {% if current_user.id != route.rider_user_id and route.status == 'active' %}
+    <a href="{{ url_for('bookings.pickup_drop', route_id=route.id) }}" class="btn btn-primary">Book This Route</a>
+    {% endif %}
+  </div>
+</div>
+<script>
+const RD_POLY = {{ route.get_polyline() | tojson }};
+document.addEventListener('DOMContentLoaded', () => {
+  if (!RD_POLY.length) return;
+  const map = L.map('routeDetailMap').setView(RD_POLY[0], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OSM'}).addTo(map);
+  const pl = L.polyline(RD_POLY.map(p=>[p[0],p[1]]), {color:'#6c63ff',weight:5}).addTo(map);
+  map.fitBounds(pl.getBounds().pad(0.15));
+});
+</script>
+{% endblock %}
